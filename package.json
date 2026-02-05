@@ -21,6 +21,7 @@
     "build": "npm run clean && tsc",
     "build-watch": "tsc -w",
     "prepare": "npm run build",
+    "sync:group": "node dist/scripts/sync-all-orgs-in-group.js",
     "snyk-test": "snyk test",
     "pkg-binaries:macos": "npm run bundle && npx @yao-pkg/pkg dist/index.js -t node20-macos-x64 -o snyk-api-import-macos",
     "pkg-binaries:macos-arm": "npm run bundle && npx @yao-pkg/pkg dist/index.js -t node20-macos-arm64 -o snyk-api-import-macos-arm",

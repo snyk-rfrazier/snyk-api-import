@@ -25,6 +25,7 @@
     - [Only syncing Container projects (Dockerfiles)](#only-syncing-container-projects-dockerfiles)
     - [Only syncing Open Source + Iac projects (Dockerfiles)](#only-syncing-open-source--iac-projects-dockerfiles)
     - [Exclude from syncing certain files \& directories](#exclude-from-syncing-certain-files--directories)
+    - [Syncing all organizations in a group (with rate limiting)](#syncing-all-organizations-in-a-group-with-rate-limiting)
 - [Known limitations](#known-limitations)
 
 ## Prerequisites
@@ -176,6 +177,49 @@ Live mode:
 ### Exclude from syncing certain files & directories
 
 `DEBUG=*snyk* SNYK_TOKEN=xxxx snyk-api-import sync --orgPublicId=<snyk_org_public_id> --source=github-enterprise --snykProduct=open-source --snykProduct=iac --exclusionGlobs=**/*.yaml,logs,system-test`
+
+### Syncing all organizations in a group (with rate limiting)
+
+If you have many Snyk organizations under one group and want to sync all of them without running `sync` once per org, use the `sync:group` script. It lists all orgs in the group via the Snyk API, then runs sync for each org with configurable **concurrency** and **delay** to avoid overloading SCM and Snyk APIs.
+
+1. Build the project: `npm run build`
+2. Set the same env vars as for [sync](#1-set-the-env-vars) (e.g. `SNYK_TOKEN`, `SNYK_LOG_PATH`, `GITHUB_TOKEN`).
+3. Run the script with your group id and source; pass any sync options you would use for a single org.
+
+**Required:** `--groupId=<snyk_group_public_id>` and `--source=github` (or `github-enterprise`, `github-cloud-app`, `bitbucket-cloud`, `bitbucket-cloud-app`).
+
+**Rate limiting (recommended):**
+
+- `--concurrency=1` (default) – sync one org at a time.
+- `--delayBetweenOrgsMs=5000` (default) – wait 5 seconds after each org before starting the next.
+
+**Examples:**
+
+Dry run for all orgs in the group (one org at a time, 5s delay):
+
+```bash
+DEBUG=snyk* SNYK_TOKEN=xxx SNYK_LOG_PATH=./logs npm run sync:group -- --groupId=<group_id> --source=github --dryRun=true
+```
+
+Live sync with default rate limiting (concurrency=1, delay=5000ms):
+
+```bash
+DEBUG=snyk* SNYK_TOKEN=xxx SNYK_LOG_PATH=./logs GITHUB_TOKEN=xxx npm run sync:group -- --groupId=<group_id> --source=github
+```
+
+Slower pace (10s between orgs):
+
+```bash
+npm run sync:group -- --groupId=<group_id> --source=github --delayBetweenOrgsMs=10000
+```
+
+GitHub Enterprise with source URL:
+
+```bash
+npm run sync:group -- --groupId=<group_id> --source=github-enterprise --sourceUrl=https://ghe.example.com
+```
+
+You can also run the script directly: `node dist/scripts/sync-all-orgs-in-group.js --groupId=<id> --source=github [options]`.
 
 ## Known limitations
 
